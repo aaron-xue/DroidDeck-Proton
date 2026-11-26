@@ -456,7 +456,10 @@ jobs:
           TAG="DroidDeck-Proton-${{ needs.meta.outputs.version }}"
           cd out
           sha512sum -c "$NAME.sha512sum"
-          size=$(stat -c %s "$NAME.tar.gz")
+          gzip -dc "$NAME.tar.gz" | zstd -19 -T0 -o "$NAME.wcp"
+          rm -f "$NAME.tar.gz"
+          sha512sum "$NAME.wcp" > "$NAME.sha512sum"
+          size=$(stat -c %s "$NAME.wcp")
           . ../banner-proton/PINS
           notes=$(mktemp)
           {
@@ -488,11 +491,11 @@ jobs:
           state=$(bash ../.github/release-state.sh "$TAG")
           case "$state" in
             prerelease)
-              gh release upload "$TAG" "$NAME.tar.gz" "$NAME.sha512sum" "$NAME.build-info.json" --clobber
+              gh release upload "$TAG" "$NAME.wcp" "$NAME.sha512sum" "$NAME.build-info.json" --clobber
               gh release edit "$TAG" --notes-file "$notes" $kind
               ;;
             none)
-              gh release create "$TAG" "$NAME.tar.gz" "$NAME.sha512sum" "$NAME.build-info.json" \
+              gh release create "$TAG" "$NAME.wcp" "$NAME.sha512sum" "$NAME.build-info.json" \
                 --target "$GITHUB_SHA" $kind --title "DroidDeck-Proton ${{ needs.meta.outputs.version }}" --notes-file "$notes"
               ;;
             *)
